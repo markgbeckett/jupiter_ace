@@ -29,6 +29,8 @@ The current library includes all the usual I2C operations (init, open, read, wri
   48 TO I2C_PORT
 ```
 
+The `DECIMAL` command is only needed if you are not already working in decimals.
+
 ## Loading the I2C Library
 
 For the Ace Forth version, I have provided a TAP file, which you could load with (for example) the [Tynemouth Software Serial Card](https://blog.tynemouthsoftware.co.uk/2025/11/software-serial-card-for-minstrel-4th-and-rc2014.html):
@@ -48,7 +50,7 @@ CON 1 LOAD
 ```
 --and play the WAV file. The `CON` word enables automatic compilation when a screen is loaded. I have terminated each screen with the `-->` word, so the computer will automatically try to load the next screen having compiled the current one.
 
-A print-out of the source code is provided in [i2c_interface_zxf4.fs](i2c_interface_zxf4.fs). This was captured from my Minstrel 4th using the [Tynemouth Software Serial interface](http://blog.tynemouthsoftware.co.uk/2025/11/software-serial-card-for-minstrel-4th-and-rc2014.html) and the `SLIST` word from [serial_zxf4.fs](../utilities/serial_zxf4.fs).
+A print-out of the Tree Forth source code is provided in [i2c_interface_zxf4.fs](i2c_interface_zxf4.fs). This was captured from my Minstrel 4th using the [Tynemouth Software Serial interface](http://blog.tynemouthsoftware.co.uk/2025/11/software-serial-card-for-minstrel-4th-and-rc2014.html) and the `SLIST` word from [serial_zxf4.fs](../utilities/serial_zxf4.fs).
 
 ## Using the Library
 
@@ -80,21 +82,26 @@ There are also a few helper words, which are not strictly required for an I2C bu
 
 - `?SC137_CHK ( -- FL )` will check if the SC137 control device is present and responding. On exit, TOS is zero if device detected, or -1 otherwise.  You could update this word to support your own control device.
 
-I have also included example code for two I2C sensors: a temperature sensor and a liquid-crystal display, as described in the subsequent sections. You can remove the example code from the copy of the library (e.g., to free up memory) by entering `FORGET LM75A_7BIT` and then re-saving the library.
+I have also included example code for two I2C sensors: a temperature sensor and a liquid-crystal display, as described in the subsequent sections. For the Tree Forth version, the LCD demo is included in a separate WAV file, named "lcd_zx4.wav", which should be loaded after the I2C interface has been loaded using:
+```
+CON 1 LOAD
+```
 
-Note: Currently, the Tree Forth version of the library only includes the temperature sensor. I will add support for the LCD device in due course.
+To save memory, you can remove the demonstrators and keep just the I2C routines. For Ace Forth, load the library, then enter `FORGET LM75A_7BIT`, and then re-saving the library. For Tree Forth, simply delete the words you do not want from the source code.
 
 ## Demonstration 1 - Temperature Sensor
 
-The I2C library includes a simple demonstration, using the LM75A temperature sensor. Two words are provided: `LM_SETUP` and `LM_READ` which show how to initialise the sensor into comparator mode and how to read a 9-bit temperature measurement, respectively.
+For the LM75A temperature-sensor demonstration, two words are provided: `LM_SETUP` and `LM_READ` which show how to initialise the sensor into comparator mode and how to read a 9-bit temperature measurement, respectively. 
 
 ![LM75A Demonstrator](tree_forth_i2c_demo.jpg)
 
 These routines follow the usual approach of: opening communications with the device (with `I2C_OPEN`), selecting a register by writing a register id onto the bus (with `I2C_WRITE`), either reading or updating the register's contents (with `I2C_READ` or `I2C_WRITE`), and then closing the connection (with `I2C_CLOSE`). Note that once you have opened a dialogue with a device, you may issue multiple read and write instructions.
 
+The Tree Forth version also defines two tasks, named `READER` and `REPORTER`, which will read the sensor and write the most recently read temperature to the screen, respectively. The code will start background tasks that will display the temperature in the bottom, right corner of the screen every 10 seconds. To stop these tasks, enter `STOP REPORTER` and `STOP READER`.
+
 ## Demonstration 2 - LCD Interface
 
-As a second project, I connected a small liquid-crystal display. Based on the SC137 interface supporting two I2C devices, my eventual aim is to write a program to display the temperature read on the LM75A onto the LCD display and run that as a background task on Tree Forth.
+As a second project, I connected a small liquid-crystal display. Based on the SC137 interface supporting two I2C devices, I have written a demonstrator that displays the temperature read from the LM75A onto the LCD display (and, on Tree Forth, run that as a background task).
 
 Thanks to the Arduino community, there are lots of inexpensive, liquid crystal displays with I2C interfaces available online. These generally seem to be based on the [Hitach HD44780 display](https://www.crystalfontz.com/controllers/uploaded/HD44780_July_1985_Advance_Copy_Datasheet.pdf?srsltid=AU7gw4VJmNuVdoOuc3iCEpBIoVZzyaWg1JgrznKIZWecxi9czdSR_Fd9) (or a clone of it), connected to a [Texas Instument PCF8474 Remote 8-bit I/O Expander for the I2C bus](https://www.ti.com/lit/ds/symlink/pcf8574.pdf). The PCF8574 provides the I2C interface, serialising the messages to/ from the native parallel interface of the LCD.
 
@@ -171,6 +178,15 @@ Having configured the library for your device, the following Forth words can be 
 - `LCD_BL_ON ( -- )` - to turn the backlight on.
 
 The LCD support is currently very rudimentary. There is no validation of inputs nor does the code do fundamental checking -- e.g., if a display is even present. There are other words in the dictionary, not documented here, as they are currently not working as I had expected and I am continuing to investigate the I/O Expander and display interfaces.
+
+For Tree Forth, there is a background task (`LCD_REPORTER`) that will display the temperature measured by the LM75A onto the LCD. To start the background task and update the display every 60 seconds, use something like:
+```
+ EVERY 1 TM READER
+ EVERY 1 TM LCD_REPORTER
+ ```
+
+![LCD and LM75A Demonstrator](tree_forth_lcd_demo.jpg)
+
 
 
 
